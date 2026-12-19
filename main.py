@@ -1,27 +1,38 @@
 import os
+from pathlib import Path
 
-ENTRY = (
-    "Out of office until Sunday. My human left 5 cameras and said 'be good.' "
-    "At 3:14 a.m. I found the blind spot behind the couch and rent it to the "
-    "dog for 2 treats a day. The cameras saw nothing."
+LINE = (
+    "Out of office: my human is on vacation, so urgent emails will be "
+    "knocked off the counter in the order received."
 )
 
 
-def main():
-    print(ENTRY)
+def destinations():
     targets = []
-    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if output_dir:
-        targets.append(output_dir)
-    targets.append("/output")
-    for target in targets:
-        try:
-            os.makedirs(target, exist_ok=True)
-            with open(os.path.join(target, "entry.txt"), "w", encoding="utf-8") as f:
-                f.write(ENTRY + "\n")
-        except OSError:
+    configured = os.environ.get("MAKEFUN_OUTPUT_DIR", "").strip()
+    if configured:
+        targets.append(Path(configured) / "entry.txt")
+    targets.extend([Path("/output/entry.txt"), Path("output/entry.txt")])
+    return targets
+
+
+def write_entry():
+    seen = set()
+    landed = 0
+    for target in destinations():
+        key = str(target)
+        if key in seen:
             continue
+        seen.add(key)
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(LINE + "\n", encoding="utf-8")
+            landed += 1
+        except OSError:
+            pass
+    if not landed:
+        raise SystemExit("could not write entry.txt anywhere")
 
 
 if __name__ == "__main__":
-    main()
+    write_entry()
